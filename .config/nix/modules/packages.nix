@@ -28,10 +28,13 @@
     pkgs.postgresql_16
     pkgs.zsh-fzf-tab
     pkgs.codecrafters-cli
-    pkgs.pnpm
     pkgs.gawk
     pkgs.gum
+    pkgs.just
+    pkgs.awscli2
     pkgs.opencode
+    pkgs.codex
+    pkgs.chatgpt
 
     # Languages
     pkgs.go

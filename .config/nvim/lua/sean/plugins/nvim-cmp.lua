@@ -7,9 +7,7 @@ return {
     'hrsh7th/cmp-nvim-lsp',
     {
       'L3MON4D3/LuaSnip',
-      -- follow latest release.
-      version = 'v2.*', -- Replace <CurrentMajor> by the latest released major (first number of latest release)
-      -- install jsregexp (optional!).
+      version = 'v2.*',
       build = 'make install_jsregexp',
     },
     'saadparwaiz1/cmp_luasnip', -- for autocompletion
@@ -38,20 +36,14 @@ return {
           luasnip.lsp_expand(args.body)
         end,
       },
-      mapping = cmp.mapping.preset.insert {
+      mapping = {
         ['<CR>'] = cmp.mapping.confirm { select = true },
 
         ['<C-k>'] = cmp.mapping.select_prev_item(), -- previous suggestion
         ['<S-Tab>'] = cmp.mapping.select_prev_item(),
         ['<C-j>'] = cmp.mapping.select_next_item(), -- next suggestion
         ['<Tab>'] = cmp.mapping.select_next_item(),
-
-        ['<C-b>'] = cmp.mapping.scroll_docs(-4),
-        ['<C-f>'] = cmp.mapping.scroll_docs(4),
-        ['<C-Space>'] = cmp.mapping.complete(), -- show completion suggestions
-        ['<C-e>'] = cmp.mapping.abort(), -- close completion window
       },
-      -- sources for autocompletion
       sources = cmp.config.sources {
         { name = 'nvim_lsp' },
         { name = 'luasnip' }, -- snippets
@@ -59,14 +51,34 @@ return {
         { name = 'path' }, -- file system paths
       },
 
-      -- configure lspkind for vs-code like pictograms in completion menu
       formatting = {
         format = lspkind.cmp_format {
           maxwidth = 50,
           ellipsis_char = '...',
-          before = require('tailwindcss-colorizer-cmp').formatter,
+          before = function(entry, item)
+            if vim.bo.filetype == 'go' and entry.source.name == 'nvim_lsp' then
+              local completion = entry.completion_item
+              local path = completion.labelDetails and completion.labelDetails.description
+              if path and path ~= '' then
+                item.menu = path
+              end
+              return item
+            end
+            return require('tailwindcss-colorizer-cmp').formatter(entry, item)
+          end,
         },
       },
     }
+
+    -- Plain buffer words cannot carry the import edits supplied by gopls.
+    cmp.setup.filetype('go', {
+      sources = cmp.config.sources({
+        { name = 'nvim_lsp' },
+        { name = 'luasnip' },
+        { name = 'path' },
+      }, {
+        { name = 'buffer' },
+      }),
+    })
   end,
 }

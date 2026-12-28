@@ -9,7 +9,6 @@ return {
     local mason_lspconfig = require 'mason-lspconfig'
     local mason_tool_installer = require 'mason-tool-installer'
 
-    -- enable mason and configure icons
     mason.setup {
       ui = {
         icons = {
@@ -21,7 +20,6 @@ return {
     }
 
     mason_lspconfig.setup {
-      -- list of lsp servers for mason to install
       ensure_installed = {
         'gopls',
         'jdtls',
@@ -38,15 +36,15 @@ return {
 
     mason_tool_installer.setup {
       ensure_installed = {
+        'tree-sitter-cli',
         'prettier',
         'stylua',
-        'isort',
-        'black',
-        'goimports-reviser',
         'nixpkgs-fmt',
 
         -- Linters
         'golangci-lint',
+        'staticcheck',
+        'revive',
         'pylint',
         'eslint_d',
         'rubocop',

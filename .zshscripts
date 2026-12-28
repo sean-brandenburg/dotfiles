@@ -1,17 +1,28 @@
 mdb() {
-	mlaunch kill --dir ~/db/data
-	rm -r ~/db/data
-	mlaunch --replicaset --port 27017 --dir ~/db/data/ --priority
-	return 0
+  if [[ -f "$HOME/db/data/.mlaunch_startup" ]]; then
+    mlaunch start --dir "$HOME/db/data"
+  else
+    mlaunch init --replicaset --port 27017 --dir "$HOME/db/data" --priority
+  fi
 }
 
 mdbKill() {
-	mlaunch kill --dir ~/db/data
-	rm -r ~/db/data
-	return 0
+  mlaunch stop --dir "$HOME/db/data"
 }
 
- # Yazi alias to cd to the directory you were last in when closing yazi
+# Keep the previous data recoverable, even if starting a new replica set fails.
+mdbReset() {
+  local data="$HOME/db/data" backup
+  if [[ -d $data ]]; then
+    mdbKill || return
+    backup=$(mktemp -d "$HOME/db/backup.XXXXXXXX") || return
+    mv "$data" "$backup/" || return
+    print -r -- "Previous database saved in $backup/data"
+  fi
+  mdb
+}
+
+# Yazi alias to cd to the directory you were last in when closing yazi
 y() {
 	local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
 	yazi "$@" --cwd-file="$tmp"

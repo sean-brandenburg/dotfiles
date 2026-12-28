@@ -11,13 +11,12 @@ return {
     debug = { enabled = true },
     git = { enabled = true },
     gitbrowse = { enabled = true },
-    dashboard = { enabled = true },
   },
-  config = function()
+  config = function(_, opts)
     local snacks = require 'snacks'
+    snacks.setup(opts)
 
     vim.keymap.set('n', '<leader>lg', snacks.lazygit.open, { desc = '[L]azy [G]it' })
-    vim.keymap.set('n', '<leader>gb', snacks.git.blame_line, { desc = '[G]it [B]lame' })
     vim.keymap.set('n', '<leader>go', snacks.gitbrowse.open, { desc = '[G]it [O]pen' })
   end,
 }

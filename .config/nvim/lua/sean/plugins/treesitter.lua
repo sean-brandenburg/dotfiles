@@ -1,15 +1,19 @@
 return {
   'nvim-treesitter/nvim-treesitter',
   branch = 'main',
-  event = { 'BufReadPre', 'BufNewFile' },
+  lazy = false,
   build = ':TSUpdate',
   dependencies = {
-    'windwp/nvim-ts-autotag',
+    'williamboman/mason.nvim',
+    { 'windwp/nvim-ts-autotag', opts = {} },
   },
   config = function()
-    require('nvim-treesitter').setup {
-      prefer_git = true,
-      ensure_install = {
+    local ts = require 'nvim-treesitter'
+    ts.setup { install_dir = vim.fn.stdpath 'data' .. '/site' }
+
+    -- Neovim ships matching parsers and queries for Lua, Vim, Markdown and query files.
+    local function install_parsers()
+      ts.install {
         'go',
         'cpp',
         'python',
@@ -21,18 +25,34 @@ return {
         'yaml',
         'html',
         'css',
-        'markdown',
-        'markdown_inline',
         'svelte',
         'graphql',
         'bash',
-        'lua',
-        'vim',
-        'query',
-        'vimdoc',
-        'c',
-      },
-    }
+        'dockerfile',
+        'gitignore',
+      }
+    end
 
+    if vim.fn.executable 'tree-sitter' == 1 then
+      install_parsers()
+    else
+      require('mason-registry'):on(
+        'package:install:success',
+        vim.schedule_wrap(function(pkg)
+          if pkg.name == 'tree-sitter-cli' then
+            install_parsers()
+          end
+        end)
+      )
+    end
+
+    vim.api.nvim_create_autocmd('FileType', {
+      callback = function(ev)
+        local lang = vim.treesitter.language.get_lang(ev.match)
+        if lang and vim.treesitter.language.add(lang) and vim.treesitter.query.get(lang, 'highlights') then
+          vim.treesitter.start(ev.buf, lang)
+        end
+      end,
+    })
   end,
 }
