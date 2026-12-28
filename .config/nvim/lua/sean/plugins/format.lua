@@ -45,7 +45,9 @@ return {
   opts = {
     format_on_save = function(bufnr)
       if vim.bo[bufnr].filetype == 'go' then
-        go.organize_imports(bufnr)
+        if go.organize_imports(bufnr) == false then
+          return { timeout_ms = 1000, formatters = { 'gofmt' } }
+        end
       end
       local disable_lsp = { c = true, cpp = true }
       return {
@@ -84,6 +86,11 @@ return {
       group = vim.api.nvim_create_augroup('GoImports', { clear = true }),
       pattern = '*.go',
       callback = go.add_missing_imports,
+    })
+    vim.api.nvim_create_autocmd('BufWritePost', {
+      group = 'GoImports',
+      pattern = '*.go',
+      callback = go.after_save,
     })
     vim.api.nvim_create_user_command('GoLintFix', fix_go_project, { desc = 'Apply golangci-lint fixes across the project' })
   end,

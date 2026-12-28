@@ -5,6 +5,19 @@ return {
     local lint = require 'lint'
     local go = require 'sean.go'
 
+    local config_file = require('sean.project').config
+    local custom = require 'sean.config.linters'
+    for name, rule in pairs(custom) do
+      lint.linters[name] = {
+        cmd = rule.command,
+        args = rule.args or {},
+        append_fname = rule.append_fname,
+        stream = rule.stream or 'both',
+        ignore_exitcode = true,
+        parser = rule.parser or require('lint.parser').from_pattern('^(.+):(%d+):(%d+):%s*(.+)$', { 'file', 'lnum', 'col', 'message' }, nil, { source = name }),
+      }
+    end
+
     local revive_configs = { 'revive.toml', '.revive.toml' }
 
     -- Type-check the package so references to sibling files resolve.
@@ -34,7 +47,7 @@ return {
 
     lint.linters.revive = function()
       local linter = vim.deepcopy(require 'lint.linters.revive')
-      local config = go.config(0, revive_configs)
+      local config = config_file(0, revive_configs)
       if config then
         vim.list_extend(linter.args, { '-config', config })
       end
@@ -47,10 +60,10 @@ return {
         return { 'golangcilint' }
       end
       local names = {}
-      if go.config(0, 'staticcheck.conf') then
+      if config_file(0, 'staticcheck.conf') then
         table.insert(names, 'staticcheck')
       end
-      if go.config(0, revive_configs) then
+      if config_file(0, revive_configs) then
         table.insert(names, 'revive')
       end
       return names
@@ -80,6 +93,21 @@ return {
             return vim.fn.executable(cmd) == 1
           end,
         }
+        if ev.event == 'BufWritePost' then
+          for name, rule in pairs(custom) do
+            if rule.filetype == vim.bo.filetype then
+              local marker = config_file(ev.buf, rule.detect)
+              if marker and vim.fn.executable(rule.command) == 1 then
+                lint.try_lint(name, { cwd = vim.fs.dirname(marker) })
+              else
+                vim.diagnostic.reset(lint.get_namespace(name), ev.buf)
+                if marker then
+                  vim.notify_once('Linter not found: ' .. rule.command, vim.log.levels.WARN)
+                end
+              end
+            end
+          end
+        end
         if vim.bo.filetype == 'go' then
           -- Go tools read files from disk. Run once after formatting and writing.
           if ev.event == 'InsertLeave' or vim.bo.modified or vim.fn.filereadable(vim.api.nvim_buf_get_name(0)) == 0 then

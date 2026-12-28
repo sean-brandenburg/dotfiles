@@ -5,3 +5,12 @@ vim.api.nvim_create_autocmd('TextYankPost', {
     vim.hl.on_yank()
   end,
 })
+
+vim.api.nvim_create_autocmd('FileType', {
+  group = vim.api.nvim_create_augroup('GoShortcuts', { clear = true }),
+  pattern = 'go',
+  callback = function(ev)
+    local go = require 'sean.go'
+    vim.keymap.set('n', '<leader>ta', go.alternate, { buffer = ev.buf, desc = 'Switch Go source/test' })
+  end,
+})

@@ -19,6 +19,10 @@ return {
         map('gd', '<cmd>Telescope lsp_definitions<CR>', 'Find definitions')
         map('gi', '<cmd>Telescope lsp_implementations<CR>', 'Find implementations')
         map('<leader>r', vim.lsp.buf.rename, 'Rename symbol')
+        vim.keymap.set({ 'n', 'x' }, '<leader>ca', vim.lsp.buf.code_action, {
+          buffer = ev.buf,
+          desc = 'Code actions',
+        })
         map('K', vim.lsp.buf.hover, 'Show documentation')
       end,
     })
@@ -43,7 +47,15 @@ return {
         },
       },
     })
+    local go_action = require 'sean.go_action'
     vim.lsp.config('gopls', {
+      capabilities = { experimental = { interactiveResolve = { inputTypes = { 'string', 'enum' } } } },
+      commands = {
+        ['gopls.modify_tags'] = go_action,
+        ['gopls.implement_interface'] = go_action,
+        -- Advertising string inputs also enables gopls's move declaration action.
+        ['gopls.move_declaration'] = go_action,
+      },
       settings = {
         gopls = {
           completeUnimported = true,

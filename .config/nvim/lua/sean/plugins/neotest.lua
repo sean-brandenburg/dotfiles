@@ -11,7 +11,7 @@ return {
     return {
       adapters = {
         require 'neotest-golang' {
-          go_test_args = { '-v', '-race', '-count=1' },
+          go_test_args = { '-v' },
           testify_enabled = true,
           runner = 'gotestsum',
         },
@@ -36,6 +36,13 @@ return {
         require('neotest').run.run()
       end,
       desc = '[T]est [R]un Nearest',
+    },
+    {
+      '<leader>tR',
+      function()
+        require('neotest').run.run { extra_args = { go_test_args = { '-v', '-race', '-count=1' } } }
+      end,
+      desc = 'Run nearest Go test with race detection',
     },
     {
       '<leader>td',
